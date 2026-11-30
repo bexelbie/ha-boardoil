@@ -1,6 +1,15 @@
 ## 1.10.0
 
-- Update BoardOil to 1.10.0.
+- Add board soft-delete, with restoration from system administration for 10 days
+  before automatic purge. Manual early purge is also available.
+- Add board deletion through MCP.
+- Improve slick rendering across browsers, including Safari, and add an optional
+  Liquid effect.
+- Add a card-edit mini-map when viewing slicks and quick theme switching.
+- Fix leftover files from failed MCP attachment uploads.
+
+This update migrates the database. Back up the complete app data before upgrading.
+To roll back, restore that backup together with the previous app version.
 
 [Upstream release notes](https://github.com/dozigden/boardoil/releases/tag/v1.10.0)
 

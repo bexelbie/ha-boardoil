@@ -1,3 +1,9 @@
+## 1.11.0
+
+- Update BoardOil to 1.11.0.
+
+[Upstream release notes](https://github.com/dozigden/boardoil/releases/tag/v1.11.0)
+
 ## 1.10.0
 
 - Add board soft-delete, with restoration from system administration for 10 days

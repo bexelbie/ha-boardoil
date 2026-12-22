@@ -6,15 +6,42 @@ on:
     # avoiding round times spreads load away from GitHub Actions' busiest
     # scheduling minutes.
     - cron: "37 11 * * *"
+  pull_request:
+    paths:
+      - .github/workflows/check-upstream-release.yml
+      - boardoil/BOARD_OIL_LICENSE
+      - boardoil/Dockerfile
+      - boardoil/config.yaml
+      - boardoil/run.sh
+      - tests/smoke_upgrade.sh
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  check:
+  smoke-upgrade:
+    name: BoardOil container smoke tests
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Test clean startup, upgrade, and rollback
+        env:
+          BASELINE_REF: ${{ github.event.pull_request.base.sha }}
+        run: bash tests/smoke_upgrade.sh "$BASELINE_REF"
+
+  check:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -95,42 +122,14 @@ jobs:
           } > changelog.tmp
           mv changelog.tmp boardoil/CHANGELOG.md
 
-      - name: Build smoke-test image
-        if: steps.bump.outcome == 'success' && steps.compare.outputs.changed == 'true' && steps.existing.outputs.open == 'false'
-        run: docker build -t boardoil-smoke:test ./boardoil
-
-      - name: Run smoke test container
+      - name: Test clean startup, upgrade, and rollback
         id: smoke
-        if: steps.bump.outcome == 'success' && steps.compare.outputs.changed == 'true' && steps.existing.outputs.open == 'false'
-        run: |
-          # ponytail: Supervisor normally injects /data/options.json; fake the
-          # minimal config run.sh reads so the smoke test can boot standalone.
-          mkdir -p /tmp/boardoil-data
-          echo '{"allow_insecure_cookies": false}' > /tmp/boardoil-data/options.json
-          docker run -d --name boardoil-smoke -p 5000:5000 -v /tmp/boardoil-data:/data boardoil-smoke:test
-          healthy=false
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:5000/api/health >/dev/null 2>&1; then
-              healthy=true
-              break
-            fi
-            sleep 2
-          done
-          echo "healthy=$healthy" >> "$GITHUB_OUTPUT"
-
-      - name: Dump logs and fail if unhealthy
-        if: steps.smoke.outcome == 'success' && steps.smoke.outputs.healthy != 'true'
-        run: |
-          docker logs boardoil-smoke 2>&1 | tail -200 || true
-          exit 1
-
-      - name: Clean up smoke container
-        if: always()
-        run: docker rm -f boardoil-smoke 2>/dev/null || true
+        if: steps.bump.outcome == 'success'
+        run: bash tests/smoke_upgrade.sh HEAD
 
       - name: Open pull request
         id: pr
-        if: steps.smoke.outputs.healthy == 'true'
+        if: steps.smoke.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -145,7 +144,7 @@ jobs:
           {
             echo "Upstream released \`${{ steps.latest.outputs.tag }}\`."
             echo
-            echo "Smoke test passed: image built and \`/api/health\` reported healthy."
+            echo "Container smoke tests passed: clean startup, populated upgrade and restart, and rollback from a cold backup."
             echo
             echo "Before merging, work the remaining [UPDATE.md](../blob/main/UPDATE.md) checklist by hand,"
             echo "in particular anything a text diff can't judge (behavioral changes, /data layout, licensing intent)."

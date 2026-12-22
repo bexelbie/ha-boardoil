@@ -1,9 +1,9 @@
 # BoardOil
 
 BoardOil stores its database, uploaded images and attachments, authentication
-signing key, and automatic pre-migration database backups in `/data`. Home
-Assistant preserves this directory across restarts and includes all of it in
-add-on backups.
+signing key, and any backups left by older versions in `/data`. Home Assistant
+preserves this directory across restarts and includes all of it in add-on
+backups.
 
 ## HTTPS through another add-on
 
@@ -41,22 +41,23 @@ through HTTPS.
 
 ## Backups
 
-Home Assistant stops BoardOil while backing it up so its SQLite database is
-quiescent. The backup includes the complete `/data` directory:
+Before upgrading, take a Home Assistant backup that includes BoardOil and note
+the installed version. Home Assistant stops BoardOil during the backup so the
+SQLite database is not being written to. The backup includes the complete
+`/data` directory:
 
 - `boardoil.db`
 - `images/`
 - `attachments/`
 - `boardoil-auth-signing-key`
-- `backups/`
+- `backups/`, if present from an earlier version
 
-The `backups/` directory contains BoardOil's automatic database copies made
-before schema migrations. Including these internal pre-migration backups is
-deliberate: a Home Assistant backup therefore retains both the current
-installation and BoardOil's migration recovery points. This uses additional
-backup space, but avoids silently discarding BoardOil's built-in recovery
-mechanism.
+Starting with 1.11.0, BoardOil no longer creates automatic pre-migration
+database backups. Any copies in `backups/` are historical and contain only the
+database. They do not replace a Home Assistant backup taken before upgrading.
 
-Restore the Home Assistant backup containing BoardOil's add-on data, then start
-BoardOil. Keep the database, images, attachments, and signing key together;
-restoring only the database is not a complete installation restore.
+To roll back, stop BoardOil and restore the complete add-on data from the
+pre-upgrade Home Assistant backup. Start the BoardOil version that was running
+when the backup was taken. Do not start an older version against the migrated
+database or restore the database without its matching images, attachments, and
+signing key.

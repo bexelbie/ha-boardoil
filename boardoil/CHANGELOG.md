@@ -1,6 +1,15 @@
 ## 1.11.0
 
-- Update BoardOil to 1.11.0.
+- Improve touch drag and drop and rearrange board and card controls on small
+  screens.
+- Add board import and export, partial card updates, and more search filters to
+  MCP. Expose style presets and show styled card previews in supported clients.
+- Fix profile pictures not appearing in some views.
+
+**Before upgrading:** This update migrates the database, and BoardOil no longer
+creates automatic pre-migration backups. Take a Home Assistant backup that
+includes BoardOil. To roll back, restore that backup and run the version you
+upgraded from.
 
 [Upstream release notes](https://github.com/dozigden/boardoil/releases/tag/v1.11.0)
 

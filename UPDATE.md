@@ -2,9 +2,9 @@
 
 Maintainer checklist for bumping this wrapper when
 [dozigden/boardoil](https://github.com/dozigden/boardoil) cuts a new release.
-The daily upstream check opens a version-bump PR after a container health check
-and adds a changelog entry linking to the upstream release. Review that PR using
-this checklist before merging.
+The daily upstream check opens a version-bump PR after the container smoke tests
+pass and adds a changelog entry linking to the upstream release. Review that PR
+using this checklist before merging.
 
 ## 1. Read the release
 
@@ -58,19 +58,33 @@ automated entry only supplies a version and upstream link.
 Run `ruby tests/check_changelog.rb` to check changelog generation and history
 preservation after changing the update workflow.
 
-## 5. Push and confirm the build
+## 5. Confirm the container smoke tests
 
-Push to `main` → `.github/workflows/publish.yaml` builds `amd64`, `aarch64`,
+Check that the PR's **BoardOil container smoke tests** job passes before merging.
+It checks clean startup, then creates a board, card, attachment, and profile
+image using the base branch's wrapper. It tests the candidate against that
+data, checks it again after restarting, and verifies rollback by running the
+baseline wrapper on a cold copy made before the upgrade.
+
+To run the same check locally from the candidate checkout with Docker, `curl`,
+and `jq`: `bash tests/smoke_upgrade.sh origin/main`. Use the intended base ref
+if it is not `origin/main`. The script uses disposable Docker volumes, not
+Home Assistant data.
+
+## 6. Merge and confirm the build
+
+Merge to `main` → `.github/workflows/publish.yaml` builds `amd64`, `aarch64`,
 and the multi-arch manifest. Confirm all three jobs go green before telling
 anyone to update.
 
-## 6. Smoke test on a live Home Assistant instance
+## 7. Smoke test on a test Home Assistant instance
 
 Don't consider the bump validated from a green CI run alone:
 
-1. Install/update the app on a real HA instance.
+1. If updating, take a Home Assistant backup that includes BoardOil. Install or
+   update the app through Supervisor.
 2. Confirm the watchdog (`/api/health`) reports healthy.
 3. Restart the app, confirm board data survives (`/data` volume intact).
-4. If step 2 touched auth/cookie behavior, exercise both the direct-HTTP
+4. If the release changes authentication or cookies, exercise both the direct-HTTP
    (`allow_insecure_cookies` on) and reverse-proxy (off) paths — `run.sh`
    branches on this option.
